@@ -23,3 +23,4 @@ Run npm test to reproduce 30 paired 15-minute trials per timing, seeds 1–30, d
 
 ## Next issue
 Measure stopped time separately by approach. Add a conservation test and a regression case for east–west starvation. Develop on a feature branch and include before/after metrics in the pull request.
+Without WebGL the site automatically switches to a Canvas plan view using the same simulation.

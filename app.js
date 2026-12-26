@@ -3,7 +3,9 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {simulation,run} from './model.mjs'
 const $=id=>document.getElementById(id),host=$('scene')
 const world=new T.Scene(),cam=new T.OrthographicCamera(-40,40,40,-40,.1,500)
-const r=new T.WebGLRenderer({antialias:true})
+import {planView} from './fallback.js'
+const canvas=document.createElement('canvas'),context=canvas.getContext('webgl2',{antialias:true})||canvas.getContext('webgl',{antialias:true})
+const r=context?new T.WebGLRenderer({canvas,context}):planView()
 r.setPixelRatio(Math.min(devicePixelRatio,2));host.append(r.domElement)
 const orbit=new OrbitControls(cam,r.domElement)
 orbit.enablePan=false;orbit.minZoom=.65;orbit.maxZoom=3;orbit.maxPolarAngle=1.25
@@ -14,6 +16,7 @@ function resize(){
 }
 new ResizeObserver(resize).observe(host);view()
 $('topview').onclick=()=>view(true);$('reset').onclick=()=>view()
+if(!context){orbit.enableRotate=false; $("topview").textContent="Zoom"; $("topview").onclick=()=>{cam.zoom=cam.zoom===1?1.6:1}; $("reset").textContent="Fit";document.querySelector("main>p").textContent="2D plan view · WebGL unavailable · Scroll to zoom · North is up · Synthetic through traffic for learning only."}
 world.add(new T.HemisphereLight(0xf5fcff,0xd5d8e4,1.85))
 const sun=new T.DirectionalLight(0xfff3d9,2.1);sun.position.set(45,85,25);world.add(sun)
 r.shadowMap.enabled=true;sun.castShadow=true
@@ -112,6 +115,6 @@ function frame(now){
  $('q').textContent=data.at(-1);$('out').textContent=s.passed
  const max=Math.max(10,...data)
  $('chart').innerHTML='<polygon fill="#d7f4ec" stroke="#00836f" stroke-width="2" points="-2,58 '+data.map((v,i)=>i*280/59+','+(54-v*50/max)).join(' ')+' 282,58"/>'
- r.render(world,cam);requestAnimationFrame(frame)
+ if(context)r.render(world,cam);else r.render(model,cam.zoom);requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
