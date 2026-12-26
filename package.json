@@ -1,0 +1,12 @@
+{
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.160.0"
+  },
+  "name": "roadeye-twin",
+  "version": "0.1.0",
+  "scripts": {
+    "test": "node test.mjs",
+    "build": "node build.mjs"
+  }
+}
