@@ -26,6 +26,7 @@ function box(p,x,y,z,w,h,d,color,geo=cube){
  const o=new T.Mesh(geo,mats[color]??=new T.MeshLambertMaterial({color}))
  o.scale.set(w,h,d);o.position.set(x,y,z);o.castShadow=h>.2;o.receiveShadow=true;p.add(o);return o
 }
+const lens=new T.CircleGeometry(.5,32),markers=[]
 const white=0xf8f5e6,dark=0x263845,lights=[]
 box(world,0,-.2,0,400,.4,400,0x465462)
 for(let i=0;i<4;i++){
@@ -57,11 +58,21 @@ for(let i=0;i<4;i++){
  b(-2.5,.025,9.7,5,.05,.34,white)
  b(-2.5,.02,19,.22,.04,3,white)
  for(let s of [-1,1])b(-2.5+s*.34,.02,18,.23,.04,1.2,white).rotation.y=s*.65
- b(-6.4,2,10,.22,4,.22,dark);b(-6.4,4,10,1.2,.42,3,dark)
- lights.push([0x22ee91,0xffbc23,0xff3838].map((color,n)=>{
-  const o=b(-6.4,4.24,9+n,.78,.25,.78,dark,leaf)
+ // Incoming traffic travels along local -Z. CircleGeometry faces +Z.
+ // The approach group rotates both the road and its signal together.
+ b(-6.4,2.95,9,.22,5.9,.22,dark)
+ b(-4.45,5.8,9,4.1,.2,.2,dark)
+ b(-2.5,5.8,9,1.05,2.72,.46,0x101b25)
+ lights.push([0x22ff92,0xffbb22,0xff3333].map((color,n)=>{
+  const y=4.96+n*.84
+  b(-2.5,y+.38,9.32,.84,.065,.25,dark)
+  const o=b(-2.5,y,9.25,.69,.69,1,dark,lens)
   o.material=new T.MeshBasicMaterial({color});return o
  }))
+ // A separate map symbol is visible only in near-vertical views.
+ const marker=new T.Sprite(new T.SpriteMaterial())
+ marker.position.set(-2.5,7.4,9);marker.scale.set(1.25,1.25,1)
+ g.add(marker);markers.push(marker)
 }
 const pool=new Map()
 function car(n){
@@ -100,7 +111,10 @@ function frame(now){
  while(budget>=100){model.step();budget-=100}
  const active=new Set()
  model.lanes.forEach((lane,i)=>{
-  lights[i].forEach((o,j)=>o.material.color.set(j===model.light(i)?[0x22ff92,0xffbb22,0xff3333][j]:0x344354))
+  const phase=model.light(i)
+  lights[i].forEach((o,j)=>o.material.color.set(j===phase?[0x22ff92,0xffbb22,0xff3333][j]:0x344354))
+  markers[i].visible=orbit.getPolarAngle()<.35
+  markers[i].material.color.copy(lights[i][phase].material.color)
   for(const c of lane){
    if(Math.abs(c.s)>87)continue
    if(!pool.has(c.id))pool.set(c.id,car(c.id));active.add(c.id);const o=pool.get(c.id)
