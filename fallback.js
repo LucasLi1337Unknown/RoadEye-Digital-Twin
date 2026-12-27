@@ -25,8 +25,16 @@ export function planView(){
    rect(-8,9,2.8,3,'#142432')
    rect(-7.6,9.5,2,2,['#36ef9b','#ffc043','#ff4747'][m.light(i)])
    for(const c of m.lanes[i]){
+    if(c.kind){
+     rect(-3,-c.s-1,.98,2,['','#ff643b','#ffca2a','#26e1cb'][c.kind])
+     rect(-2.8,-c.s-.3,.6,.6,'#162e40');continue
+    }
     rect(-3.45,-c.s-2.2,1.9,4.4,['#fff','#ff845c','#66bbff','#ffda71'][c.id%4])
     rect(-3.25,-c.s-1.3,1.5,.8,'#1f3448');rect(-3.25,-c.s+.8,1.5,.6,'#1f3448')
+   }
+   for(const p of m.walk.people)if(p.arm===i){
+    ctx.beginPath();ctx.arc(p.x,8,p.warn?1:.68,0,Math.PI*2)
+    ctx.fillStyle=p.warn?'#ff6000':'#1373ed';ctx.fill()
    }
    ctx.restore()
   }

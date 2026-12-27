@@ -1,26 +1,21 @@
-# RoadEye Digital Twin · v0.1.0
-[Launch the interactive 3D lab](https://lucasli1337unknown.github.io/RoadEye-Digital-Twin/)
+# RoadEye Digital Twin · v0.2.0
+[Launch Demand & SafeWalk](https://lucasli1337unknown.github.io/RoadEye-Digital-Twin/)
 
-Offline 3D signal timing experiment. Open index.html in a WebGL-enabled desktop browser. Live playback starts 60 seconds into the run. Reset restores that snapshot. The separate experiment always covers seconds 0–900. Export CSV saves the comparison.
+A synthetic four-way intersection for investigating how signal timing affects congestion and pedestrian exposure. WebGL shows the 3D scene. Canvas provides an overhead fallback.
 
-## Development
-Use Node 22+, run `npm ci`, `npm test`, then `npm run build`. Edit template.html, app.js (Three.js scene and UI) and model.mjs (simulation). Never hand-edit the compiled HTML. Three.js MIT notice included.
+## Try an experiment
+1. Select vehicle and pedestrian demand and the fraction of pedestrians starting immediately. Other walkers start during parallel green, including late in the phase. Changes restart playback at 1:00.
+2. Select **Next alert** to advance up to 15 simulated minutes and pause at a new projected overlap. Inspect the highlighted walker and approach. Select Play to continue.
+3. Compare the 26 s north–south baseline with your plan and export CSV. Each comparison runs independently from 0:00 to 15:00 using seed 42. Class and crossing rows are two breakdowns of the same flags. Do not add them together.
 
-## Method
-Each 100 ms tick independently generates arrivals on four approaches, with probabilities proportional to hourly demand (34% each north and south, 16% each east and west). Opposing through lanes share green. Cars start at rest 90 m upstream, accelerate at up to 2.4 m/s² to 12 m/s and follow a square-root stopping envelope. A hard gap constraint enforces 6.5 m between centers. Amber closes entry immediately. Cleared counts cars passing 12 m downstream. Stopped counts speeds below 0.5 m/s upstream plus waiting entries beyond the road. Peak is simultaneous stopped vehicles across all approaches. Average stopped time divides cumulative vehicle-seconds by all arrivals including unfinished trips.
+## Model and limits
+Demand projects arrivals and peak simultaneous stopped vehicles for the next minute using the rounded mean of up to three completed minutes. The previous arrival forecast is compared with observed synthetic arrivals. This simple baseline lags abrupt changes.
 
-## Experiment
-Run npm test to reproduce 30 paired 15-minute trials per timing, seeds 1–30, demand 1800/h. Means use rounded trial stop times. The UI separately illustrates seed 42.
+SafeWalk projects the time intervals when a walker and a vehicle occupy overlapping space along both axes over the next 3 s. A flag requires intersecting intervals. Each walker–vehicle pair counts once per crossing. Both inbound and outbound lanes are checked. Speeds below 0.2 m/s and inbound vehicles held behind a closed signal are excluded. Vehicle envelopes vary by class. Vehicles do not yield to walkers. No turning movements, evasive actions, blind spots or real sensors are modeled. A flag can disappear when speeds change. Neither flags nor their absence determine real-world safety. Never use this to decide when to cross.
 
-|N–S green (s)|E–W green (s)|Stopped s/arrival|Cleared|Peak stopped|
-|---|---|---|---|---|
-|26|26|10.76|429.63|21.47|
-|30|22|9.68|431.17|18.93|
-|34|18|9.12|432.53|16.90|
-|40|12|9.49|434.33|15.77|
+Each 100 ms tick generates arrivals independently by approach, 34% each north and south, 16% each east and west. Cars, motorcycles, mopeds and standing e-scooters have assumed shares of 65/15/10/10% and speed caps of 12/11/8/5 m/s. All use 6.5 m minimum center spacing. Separate random streams isolate pedestrian demand and vehicle mix. Stopped means upstream speed under 0.5 m/s or pending entry. Average stopped seconds divide accumulated stopped time by all arrivals including unfinished trips.
 
-34 s reduced mean stops in 30/30 comparisons with baseline. Test directional fairness before choosing a plan. Empty initial state and finite horizon bias results. Synthetic model only, no camera calibration, real sensor sync, turns, pedestrians, reaction times or realistic emergency braking. Unsuitable for operational decisions.
+## Reproduce
+Use Node 22+, then run `npm ci`, `npm test`, `npm run build`. Open index.html. Edit template.html and app.js for UI, fallback.js for Canvas, model.mjs and crossing.mjs for simulation. Three.js license included.
 
-## Next issue
-Measure stopped time separately by approach. Add a conservation test and a regression case for east–west starvation. Develop on a feature branch and include before/after metrics in the pull request.
-Without WebGL the site automatically switches to a Canvas plan view using the same simulation.
+At 1,800 vehicles/h and 360 walkers/h with 10% immediate starts, seed 42 produced 444 vehicles and 91 pedestrians. The 26 s plan gave 11.6 stopped seconds per arrival and 6 flags. The 34 s plan gave 10.7 seconds and 7 flags. A single seed does not establish which plan is preferable.

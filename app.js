@@ -75,10 +75,39 @@ for(let i=0;i<4;i++){
  g.add(marker);markers.push(marker)
 }
 const pool=new Map()
-function car(n){
+import {names,arms} from './crossing.mjs'
+const walkers=new Map()
+function drawWalkers(){
+ const current=new Set(model.walk.people)
+ for(const [p,g] of walkers)if(!current.has(p)){world.remove(g);walkers.delete(p)}
+ for(const p of current){
+  if(!walkers.has(p)){
+   const g=new T.Group()
+   box(g,0,1.65,0,.52,.52,.52,0xffd5ad,leaf)
+   box(g,0,1,0,.63,.84,.48,0x1774ec)
+   for(const x of [-.17,.17])box(g,x,.35,0,.22,.7,.26,dark)
+   box(g,0,.09,0,1.65,.08,1.65,0xff6000,leaf)
+   walkers.set(p,g);world.add(g)
+  }
+  const g=walkers.get(p)
+  g.children[4].visible=p.warn
+  g.rotation.y=p.arm*Math.PI/2
+  g.position.set(p.x,0,8).applyAxisAngle(new T.Vector3(0,1,0),g.rotation.y)
+ }
+}
+function car(n,kind){
  const g=new T.Group();world.add(g)
  const paint=[0xf4f6fb,0xe35a43,0x3282cc,0xffb52e,0xeff2ee,0x27455e,0x14a596][n%7]
  const b=(...args)=>box(g,...args)
+ if(kind){
+  const shade=[0,0xff643b,0xffca2a,0x26e1cb][kind]
+  const size=[0,1,.8,.6][kind]
+  for(const z of [-size,size])b(0,.31,z,.32,.59,.59,dark,leaf)
+  b(0,.48,0,.49,kind===3?.12:.5,2*size,shade)
+  b(0,1,0,.48,.81,.47,shade);b(0,1.6,0,.55,.55,.55,dark,leaf)
+  b(0,.86,-size,.1,1,.1,dark);b(0,1.3,-size,.72,.09,.1,dark)
+  return g
+ }
  b(0,.63,0,1.85,.76,4.4,paint);b(0,1.13,.12,1.69,.68,2.65,0x20394b);b(0,1.49,.15,1.66,.1,2,paint)
  for(let x of [-.72,.72]){
   b(x,.74,-2.21,.37,.2,.05,white);b(x,.74,2.21,.37,.21,.05,0xf93731)
@@ -88,12 +117,19 @@ function car(n){
 }
 let model,rows,paused=false
 function start(){
+ dirty=true
  const g=+$('green').value,d=+$('demand').value
  $('ns').textContent='N–S '+g+' s';$('ew').textContent='E–W '+(52-g)+' s'
- model=simulation(g,d)
+ const args=[42,+$('volume').value,+$('early').value]
+ model=simulation(g,d,...args)
+ $('next').disabled=!args[1]
+ notice=''
+ for(const o of pool.values())world.remove(o)
+ pool.clear()
  for(let i=0;i<600;i++)model.step()
- const a=run(26,d),b=run(g,d)
+ const a=run(26,d,...args),b=run(g,d,...args)
  rows=[['N–S green',26+' s',g+' s'],['Arrivals',a.entered,b.entered],['Cleared',a.passed,b.passed],['Peak stopped',a.peak,b.peak],['Stopped / arrival',a.wait+' s',b.wait+' s']]
+ rows.push(['Walk arrivals',a.walkers,b.walkers],...names.map((name,i)=>[name+' flags',a.flags[i],b.flags[i]]),...arms.map((name,i)=>[name+' crossing',a.arms[i],b.arms[i]]))
  $('report').innerHTML='<tr><th>Metric</th><th>Base</th><th>Plan</th></tr>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')
  $('result').textContent='Average stop time '+(a.wait===b.wait?'unchanged':Math.abs(a.wait-b.wait).toFixed(1)+' s '+(a.wait>b.wait?'lower':'higher'))+' than baseline.'
 }
@@ -101,14 +137,38 @@ $('green').oninput=$('demand').onchange=$('restart').onclick=start
 $('play').onclick=()=>{$('play').textContent=(paused=!paused)?'Play':'Pause'}
 $('csv').onclick=()=>{
  const a=document.createElement('a');a.download='RoadEye.csv'
- a.href='data:text/csv;charset=utf-8,'+encodeURIComponent([['Synthetic 900s seed 42','Base','Plan'],['Demand',...Array(2).fill($('demand').value)],...rows].map(x=>x.join(',')).join('\n'));a.click()
+ a.href='data:text/csv;charset=utf-8,'+encodeURIComponent([['Synthetic 900s seed 42','Base','Plan'],['Pedestrians per h',...Array(2).fill($('volume').value)],['Immediate fraction',...Array(2).fill($('early').value)],['Demand',...Array(2).fill($('demand').value)],...rows].map(x=>x.join(',')).join('\n'));a.click()
+}
+let dirty=true
+orbit.addEventListener("change",()=>dirty=true)
+new ResizeObserver(()=>dirty=true).observe(host)
+let notice=''
+$('volume').onchange=$('early').onchange=start
+$('next').onclick=()=>{
+ dirty=true
+ paused=true;$('play').textContent='Play'
+ let n=0
+ do{model.step();n++}while(n<9000&&(!model.walk.alerts.length||model.walk.last.time<model.stats().seconds-.11))
+ notice=model.walk.alerts.length?'':'No alert found in the next 15 min.'
+}
+function dashboard(){
+ const {forecast,previous,actual,minutes,peak}=model.demand
+ $('forecast').textContent=forecast+' arrivals · '+peak+' peak stopped'
+ $('accuracy').textContent='Mean of last '+minutes.length+' complete min. '+(previous===null?'First check at 2:00.':'Last forecast '+previous+' vs '+actual+' arrivals observed.')
+ const w=model.walk,e=w.alerts[0]
+ $('alert').className=e?'hot':''
+ $('alert').textContent=e?arms[e.arm]+' crossing · '+names[e.kind]+' · possible overlap in '+e.eta.toFixed(1)+' s':notice||('No current flag · '+w.people.length+' crossing · '+w.waiting.length+' waiting')
+ $('key').innerHTML=e?'⚠ '+arms[e.arm]+' · '+names[e.kind]+' · '+e.eta.toFixed(1)+' s':'Blue walkers · Orange alert'
 }
 start()
 let last=performance.now(),budget=0
 function frame(now){
+ if(paused&&!dirty){last=now;requestAnimationFrame(frame);return}dirty=false
+ if(!paused)notice=""
  if(!paused)budget+=Math.min(250,now-last)*+$('speed').value
  last=now
  while(budget>=100){model.step();budget-=100}
+ dashboard();drawWalkers()
  const active=new Set()
  model.lanes.forEach((lane,i)=>{
   const phase=model.light(i)
@@ -117,7 +177,7 @@ function frame(now){
   markers[i].material.color.copy(lights[i][phase].material.color)
   for(const c of lane){
    if(Math.abs(c.s)>87)continue
-   if(!pool.has(c.id))pool.set(c.id,car(c.id));active.add(c.id);const o=pool.get(c.id)
+   if(!pool.has(c.id))pool.set(c.id,car(c.id,c.kind));active.add(c.id);const o=pool.get(c.id)
    o.visible=true;o.rotation.y=i*Math.PI/2
    o.position.set(-2.5,0,-c.s).applyAxisAngle(new T.Vector3(0,1,0),o.rotation.y)
   }
