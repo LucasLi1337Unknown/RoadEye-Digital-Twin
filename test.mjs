@@ -33,3 +33,30 @@ for(let j=1;j<=4;j++){for(let i=0;i<600;i++)sim.step();totals.push(sim.stats().e
 assert.equal(sim.demand.forecast,Math.round((totals[4]-totals[1])/3))
 assert.equal(sim.demand.previous,Math.round(totals[3]/3))
 console.log(base,run(26,1800))
+import {district,trial,startLayout,xy,routes,nodes} from './district.mjs'
+import {decode,recommend} from './coach.mjs'
+for(const r of routes){
+ for(const k of [0,1])assert.equal(xy(r.offset,32-64*k,r.dir).join(),nodes[r.stops[k]].join())
+}
+for(const command of [-1,0,1,2]){
+ const sim=district(startLayout,42,true)
+ const seen=new Set()
+ for(let i=0;i<600;i++){
+  sim.command=command===2?Math.floor(i/100)%2:command
+  sim.step()
+  for(const lane of sim.lanes)for(const car of lane)if(!seen.has(car)){
+   assert(car.s< -99);seen.add(car)
+  }
+ }
+ assert.equal(sim.all.filter(a=>a.hit).length,2*sim.events.length)
+ if(command===-1)assert.equal(sim.all.some(a=>a.passed),false)
+ if(command===2)assert(sim.events.length>0)
+ for(const s of sim.scores())assert(s>=0&&s<=100)
+}
+assert.deepEqual(district(startLayout).zones,[true,true,false,false])
+assert.equal(district('000000000').zones.some(Boolean),false)
+const example=trial(startLayout,42)
+assert.deepEqual(example,trial(startLayout,42))
+assert.deepEqual(decode('SchoolZone v3 132010212 seed 42'),[startLayout,42])
+assert.equal(decode('SchoolZone v3 132010212 seed 42xxx'),null)
+assert(recommend(startLayout,42,[example]).result.scores.length===9)

@@ -4,7 +4,7 @@
     "three": "^0.160.0"
   },
   "name": "roadeye-twin",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "scripts": {
     "test": "node test.mjs",
     "build": "node build.mjs"
