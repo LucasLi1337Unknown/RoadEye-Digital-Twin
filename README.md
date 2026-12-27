@@ -1,4 +1,4 @@
-# RoadEye Digital Twin · SchoolZone v0.3.0
+# RoadEye Digital Twin · SchoolZone v0.3.1
 
 [Open SchoolZone](https://lucasli1337unknown.github.io/RoadEye-Digital-Twin/) · [Original single-junction lab](https://lucasli1337unknown.github.io/RoadEye-Digital-Twin/lab.html)
 
@@ -44,3 +44,13 @@ Each 100 ms tick generates arrivals independently by approach, 34% each north an
 Use Node 22+, then run `npm ci`, `npm test`, `npm run build`. Open index.html. Edit template.html and app.js for UI, fallback.js for Canvas, model.mjs and crossing.mjs for simulation. Three.js license included.
 
 At 1,800 vehicles/h and 360 walkers/h with 10% immediate starts, seed 42 produced 444 vehicles and 91 pedestrians. The 26 s plan gave 11.6 stopped seconds per arrival and 6 flags. The 34 s plan gave 10.7 seconds and 7 flags. A single seed does not establish which plan is preferable.
+
+## Camera diagnostics · 0.3.1
+
+In Officer mode, enable the camera before starting a round. Preview begins after browser permission. Stop camera, leaving Officer mode or finishing a round stops capture. No audio is requested. Frames remain in the browser. External downloads require access to jsDelivr, Google Storage and Hugging Face.
+
+- Amber pixels indicate changes in the green channel on a 48 × 36 grid. They also respond to lighting changes.
+- Blue arm segments use MediaPipe Pose Landmarker Lite. The command readout shows the last recognized gesture. This uses arm positions and wrist displacement, not finger recognition.
+- Mint boxes show YOLO11n object confidence above 36% for people, bicycles, cars, motorcycles, buses, trucks and traffic lights. Inference runs on sampled frames in a worker using ONNX Runtime Web. Boxes can lag movement. Weights are a [third-party ONNX export](https://huggingface.co/aaurelions/yolo11n.onnx/tree/f46d9b72aa9a0f02bc00484446e2310b1a549bce) identified as Ultralytics YOLO11n (AGPL-3.0 in model metadata). The browser does not run PyTorch .pt files. Simulation tracks remain separate.
+
+Run npm run build after editing vision.js or yolo-worker.js. Test the preview with camera access allowed, denied and with external model downloads blocked.
